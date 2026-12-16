@@ -1,0 +1,11 @@
+node_modules/
+# live data: admin password and the content database stay on the server
+data/
+# uploaded project images
+uploads/*
+!uploads/.gitkeep
+# local tooling
+.claude/
+.taste-skill/
+*.log
+.env

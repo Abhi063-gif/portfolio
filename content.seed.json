@@ -1,0 +1,22 @@
+{
+  "projects": [
+    {"id":"p-novabloom","title":"NovaBloom Tech","label":"Featured project","year":"2026","tone":"#7dff8f","featured":true,"desc":"A marketing website with a full admin panel. Next.js front end, Express and MySQL back end, with design assets exported from Figma.","tech":["Next.js","Express","MySQL","Figma"],"github":"https://github.com/Abhi063-gif/NovaBloom_Tech","live":"","figma":"","images":[]},
+    {"id":"p-recovery","title":"Recovery Compass","label":"Hackathon MVP","year":"2026","tone":"#73cfff","featured":true,"desc":"Turns hospital discharge instructions into a clear, verified, day-by-day recovery plan for patients and their caregivers.","tech":["React","TypeScript","Vite"],"github":"https://github.com/Abhi063-gif/recovery_compass","live":"","figma":"","images":[]},
+    {"id":"p-cashflow","title":"CashFlow Credit","label":"Pitch site","year":"2026","tone":"#ffb347","featured":true,"desc":"An investor and jury pitch site for a cashflow underwriting and co-lending platform built for Indian small businesses.","tech":["HTML","CSS","JavaScript"],"github":"https://github.com/Abhi063-gif/Cashflow_Credit","live":"","figma":"","images":[]},
+    {"id":"p-ghexplorer","title":"GitHub Explorer","label":"Web app","year":"2026","tone":"#c29cff","featured":true,"desc":"A React app for exploring GitHub profiles and repositories.","tech":["React","REST APIs"],"github":"https://github.com/Abhi063-gif/github_explorer","live":"","figma":"","images":[]},
+    {"id":"p-brandbloom","title":"Brand Bloom","label":"Graphic design","year":"","tone":"#ff8ad8","featured":true,"desc":"Website UI design for Brand Bloom, designed in Figma.","tech":["Figma"],"github":"","live":"","figma":"https://www.figma.com/design/d483ff7Q2KVSqn5MePwsyi/Brand-Bloom-%E2%80%94-Website-UI-Design?node-id=0-1","images":[]},
+    {"id":"p-freelancer","title":"Freelancer App","label":"Graphic design","year":"","tone":"#ffb86b","featured":true,"desc":"App design for a freelancer community, designed in Figma.","tech":["Figma"],"github":"","live":"","figma":"https://www.figma.com/design/3bpHFAFZjvOvuoPiWOwejw/FREELANCER-APP--Community-?node-id=0-1","images":[]},
+    {"id":"p-nmp","title":"NMP Wireframes","label":"Graphic design","year":"","tone":"#7fd6ff","featured":true,"desc":"Wireframes for NMP, designed in Figma.","tech":["Figma"],"github":"","live":"","figma":"https://www.figma.com/design/He79XI4WiKVihxm1gNItbQ/NMP-wireframes?node-id=0-1","images":[]},
+    {"id":"p-ascii","title":"ASCII Art","label":"JavaScript","year":"Dec 2026","tone":"#c4ff32","featured":false,"desc":"ASCII art experiments in JavaScript.","tech":["JavaScript"],"github":"https://github.com/Abhi063-gif/ascii_art","live":"","figma":"","images":[]},
+    {"id":"p-samaira","title":"Samaira Collection","label":"JavaScript","year":"Jan 2026","tone":"#c4ff32","featured":false,"desc":"A JavaScript web project.","tech":["JavaScript"],"github":"https://github.com/Abhi063-gif/samaira_collection","live":"","figma":"","images":[]},
+    {"id":"p-library","title":"Library Management","label":"JavaScript","year":"Aug 2025","tone":"#c4ff32","featured":false,"desc":"Internship task 4: a library management app.","tech":["JavaScript"],"github":"https://github.com/Abhi063-gif/library_management","live":"","figma":"","images":[]},
+    {"id":"p-todo","title":"To-Do List","label":"JavaScript","year":"Aug 2025","tone":"#c4ff32","featured":false,"desc":"Internship task 2: an interactive to-do list in HTML, CSS and JavaScript.","tech":["HTML","CSS","JavaScript"],"github":"https://github.com/Abhi063-gif/to-do-list","live":"","figma":"","images":[]},
+    {"id":"p-blog","title":"Simple Blog Layout","label":"HTML","year":"Aug 2025","tone":"#c4ff32","featured":false,"desc":"A simple blog layout built with Bootstrap 5.","tech":["HTML","Bootstrap"],"github":"https://github.com/Abhi063-gif/-Simple-Blog-Layout","live":"","figma":"","images":[]}
+  ],
+  "skills": [
+    {"id":"s-web","category":"Web developer","items":["Next.js","React","TypeScript","HTML","CSS","Bootstrap","Node.js","Express","MySQL"]},
+    {"id":"s-app","category":"App developer","items":["React","Vite","TypeScript","Zustand","REST APIs"]},
+    {"id":"s-design","category":"Graphic designer","items":["Figma","Brand graphics","UI design"]}
+  ],
+  "certificates": []
+}

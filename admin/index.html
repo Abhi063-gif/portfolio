@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Abhishek Mishra Portfolio</title>
+<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Poppins:wght@600;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<section id="login" hidden>
+  <form class="card login" id="loginForm">
+    <svg viewBox="0 0 52 44" width="44" height="38" aria-hidden="true"><path d="M4 42 22 4h9l17 38h-9L27 14 13 42z" fill="#f4f4f4"/><path d="M16 42 31 28l5 14z" fill="#c4ff32"/></svg>
+    <h1>Admin<span>.</span></h1>
+    <p class="hint">Sign in to manage projects, skills and certificates.</p>
+    <label>Password<input type="password" id="pw" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary" type="submit">Sign in</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="bar">
+    <a class="brand" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 52 44" width="30" height="26" aria-hidden="true"><path d="M4 42 22 4h9l17 38h-9L27 14 13 42z" fill="#f4f4f4"/><path d="M16 42 31 28l5 14z" fill="#c4ff32"/></svg><span>Admin</span></a>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="projects" aria-selected="true">Projects</button>
+      <button role="tab" data-tab="skills" aria-selected="false">Skills</button>
+      <button role="tab" data-tab="certificates" aria-selected="false">Certificates</button>
+      <button role="tab" data-tab="content" aria-selected="false">Content</button>
+      <button role="tab" data-tab="education" aria-selected="false">Education</button>
+      <button role="tab" data-tab="events" aria-selected="false">Events</button>
+    </nav>
+    <div class="bar-r"><a class="btn ghost" href="/" target="_blank" rel="noopener">View site ↗</a><button class="btn ghost" id="logout" type="button">Sign out</button></div>
+  </header>
+
+  <main>
+    <section data-panel="projects">
+      <div class="head"><div><h2>Projects</h2><p class="hint">Shown in the carousel on the site. Untick “Show in carousel” to list a project under More work instead.</p></div><button class="btn primary" data-new="project" type="button">+ Add project</button></div>
+      <ul class="list" id="projectList"></ul>
+    </section>
+    <section data-panel="skills" hidden>
+      <div class="head"><div><h2>Skills</h2><p class="hint">Each group appears on the Skills screen of the About section.</p></div><button class="btn primary" data-new="skill" type="button">+ Add skill group</button></div>
+      <ul class="list" id="skillList"></ul>
+    </section>
+    <section data-panel="certificates" hidden>
+      <div class="head"><div><h2>Certificates</h2><p class="hint">Add a certificate with an optional link to verify it. With none added, the Certificates screen is hidden on the site.</p></div><button class="btn primary" data-new="certificate" type="button">+ Add certificate</button></div>
+      <ul class="list" id="certList"></ul>
+    </section>
+    <section data-panel="content" hidden>
+      <div class="head"><div><h2>Content</h2><p class="hint">Social and content links shown on the Content screen of the About section. Hidden on the site while empty.</p></div><button class="btn primary" data-new="content" type="button">+ Add link</button></div>
+      <ul class="list" id="contentList"></ul>
+    </section>
+    <section data-panel="education" hidden>
+      <div class="head"><div><h2>Education</h2><p class="hint">Shown on the Education screen. Hidden on the site while empty.</p></div><button class="btn primary" data-new="education" type="button">+ Add education</button></div>
+      <ul class="list" id="educationList"></ul>
+    </section>
+    <section data-panel="events" hidden>
+      <div class="head"><div><h2>Events</h2><p class="hint">Events you attended or spoke at, shown on the Events screen. Hidden on the site while empty.</p></div><button class="btn primary" data-new="events" type="button">+ Add event</button></div>
+      <ul class="list" id="eventsList"></ul>
+    </section>
+  </main>
+</div>
+
+<dialog id="projectDlg" aria-labelledby="pdTitle">
+  <form id="projectForm" class="form" novalidate>
+    <div class="dlg-head"><h3 id="pdTitle">Add project</h3><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="grid">
+      <label class="span2">Project name *<input name="title" maxlength="120" required placeholder="e.g. Egypt Trip Booking"></label>
+      <label>Category label<input name="label" maxlength="60" placeholder="Full-stack web"></label>
+      <label>Year<input name="year" maxlength="30" placeholder="2026"></label>
+      <label class="span2">Description<textarea name="desc" rows="4" maxlength="2000" placeholder="What it does and what you built."></textarea></label>
+      <div class="span2"><span class="lbl">Tech used</span><div class="tags" id="techBox"><input id="techInput" aria-label="Add tech" placeholder="Type and press Enter (e.g. React)" autocomplete="off"></div><input type="hidden" name="tech"></div>
+      <label>Live project link<input name="live" type="url" placeholder="https://…"></label>
+      <label><span>GitHub link <em>(optional)</em></span><input name="github" type="url" placeholder="https://github.com/…"></label>
+      <label><span>Figma link <em>(optional)</em></span><input name="figma" type="url" placeholder="https://www.figma.com/…"></label>
+      <label>Accent colour<input name="tone" type="color" value="#c4ff32"></label>
+      <div class="span2"><span class="lbl">Images <em>(first image is the cover · drag to reorder)</em></span>
+        <div class="drop" id="drop"><input type="file" id="files" aria-label="Upload images" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple><p>Drop images here or <b>browse</b> · JPG, PNG, WebP, GIF, AVIF · up to 6 MB each</p></div>
+        <ul class="thumbs" id="thumbs"></ul></div>
+      <label class="check span2"><input type="checkbox" name="featured" checked> Show in carousel</label>
+    </div>
+    <p class="err" id="projectErr" role="alert"></p>
+    <div class="dlg-foot"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save project</button></div>
+  </form>
+</dialog>
+
+<dialog id="skillDlg" aria-labelledby="sdTitle">
+  <form id="skillForm" class="form" novalidate>
+    <div class="dlg-head"><h3 id="sdTitle">Add skill group</h3><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="grid">
+      <label class="span2">Group name *<input name="category" maxlength="60" required placeholder="e.g. Web developer"></label>
+      <div class="span2"><span class="lbl">Skills</span><div class="tags" id="skillBox"><input id="skillInput" aria-label="Add skill" placeholder="Type and press Enter (e.g. React)" autocomplete="off"></div><input type="hidden" name="items"></div>
+    </div>
+    <p class="err" id="skillErr" role="alert"></p>
+    <div class="dlg-foot"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="certDlg" aria-labelledby="cdTitle">
+  <form id="certForm" class="form" novalidate>
+    <div class="dlg-head"><h3 id="cdTitle">Add certificate</h3><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="grid">
+      <label class="span2">Certificate title *<input name="title" maxlength="160" required placeholder="e.g. Full-Stack Web Development"></label>
+      <label>Issuer<input name="issuer" maxlength="120" placeholder="Udemy"></label>
+      <label>Year<input name="year" maxlength="30" placeholder="2025"></label>
+      <label class="span2"><span>Certificate link <em>(optional)</em></span><input name="link" type="url" placeholder="https://…"></label>
+      <div class="span2"><span class="lbl">Certificate image <em>(optional)</em></span>
+        <div class="drop small" id="certDrop"><input type="file" id="certFile" aria-label="Upload certificate image" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"><p>Drop an image or <b>browse</b></p></div>
+        <ul class="thumbs" id="certThumb"></ul></div>
+    </div>
+    <p class="err" id="certErr" role="alert"></p>
+    <div class="dlg-foot"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save certificate</button></div>
+  </form>
+</dialog>
+
+<dialog id="simpleDlg" aria-labelledby="simTitle">
+  <form id="simpleForm" class="form" novalidate>
+    <div class="dlg-head"><h3 id="simTitle"></h3><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="grid" id="simFields"></div>
+    <p class="err" id="simErr" role="alert"></p>
+    <div class="dlg-foot"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="admin.js"></script>
+</body>
+</html>
