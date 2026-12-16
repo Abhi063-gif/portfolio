@@ -486,3 +486,20 @@ h2.dotted{justify-content:center;margin-inline:auto}
 @keyframes f-sel{0%,100%{width:46%}50%{width:58%}}
 .fwork .fcursor{left:62%;top:58%}
 @media (prefers-reduced-motion:reduce){.s-toast{opacity:1}}
+
+/* ===== phone fixes ===== */
+@media (max-width:760px){
+  .text-link{min-height:44px}
+  .heading .text-link{white-space:nowrap;flex-shrink:0}
+  /* portrait sits low and fades at the top so the About copy stays readable */
+  .portrait{top:auto;bottom:14svh;height:36svh;right:-14%;opacity:.6;-webkit-mask-image:linear-gradient(transparent,var(--black) 38%,var(--black) 70%,transparent 98%);mask-image:linear-gradient(transparent,var(--black) 38%,var(--black) 70%,transparent 98%)}
+  .stop .copy{position:relative;z-index:1}
+  /* email on one line, copy button under it */
+  .email{flex-wrap:wrap;gap:14px}
+  .email a.dotted{font-size:min(7vw,30px);white-space:nowrap;overflow-wrap:normal;letter-spacing:-.02em}
+  .email .circle{width:44px;height:44px}
+}
+@media (max-width:760px){
+  h2.dotted{background-size:4px 4px}
+  .email a.dotted{background-size:2.6px 2.6px}
+}
