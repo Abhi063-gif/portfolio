@@ -93,8 +93,10 @@
   loopD();
 
   /* ============ CHROME KNOT: three.js in hero3d.js; 2D fallback below when WebGL is unavailable ============ */
-  if (!GL) {
-  const kc = $('#knot'), kg = kc.getContext('2d'), S = 260;
+  /* runs when WebGL is missing, or when hero3d.js fails to load (e.g. a host that does not serve /vendor) */
+  const startKnot2D = () => {
+  if (startKnot2D.on || window.__hero3d) return; startKnot2D.on = true;
+  const kc = $('#knot'), kg = kc.getContext('2d'), S = 260; if (!kg) return;
   let spin = 0, spinV = .5, tiltX = 0, tiltY = 0, kVisible = true;
   const pts = [];
   for (let i = 0; i < 260; i++) { const t = (i / 260) * Math.PI * 2; pts.push([Math.sin(t) + 2 * Math.sin(2 * t), Math.cos(t) - 2 * Math.cos(2 * t), -Math.sin(3 * t)]); }
@@ -117,8 +119,9 @@
   $('#sculpture').addEventListener('pointerenter', () => { spinV = 3; });
   $('#sculpture').addEventListener('click', () => { spinV = 9; });
   hero.addEventListener('pointermove', e => { const r = kc.getBoundingClientRect(); tiltX = clamp(((e.clientY - r.top) / innerHeight - .5) * .6, -.4, .4); });
-
-  }
+  };
+  if (!GL || window.__hero3dFailed) startKnot2D();
+  else { addEventListener('hero3d-failed', startKnot2D); setTimeout(startKnot2D, 4000); }
 
   /* ============ SELECTION FRAME (drag + grips) ============ */
   const sel = $('#selection');

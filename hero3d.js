@@ -18,6 +18,7 @@ if (hero && webglOk()) {
 function knot() {
   const canvas = document.getElementById('knot');
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  window.__hero3d = true; // tells main.js not to start the 2D fallback knot
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   renderer.outputColorSpace = THREE.SRGBColorSpace;

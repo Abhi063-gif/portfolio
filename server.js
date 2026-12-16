@@ -171,10 +171,7 @@ app.get('/', sf('index.html'));
 app.use('/assets', express.static(path.join(ROOT, 'assets')));
 app.use('/uploads', express.static(UPLOADS, { maxAge: '7d', index: false }));
 app.use('/admin', express.static(path.join(ROOT, 'admin')));
-app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules/three')));
-app.get('/vendor/gsap.min.js', sf('node_modules/gsap/dist/gsap.min.js'));
-app.get('/vendor/ScrollTrigger.min.js', sf('node_modules/gsap/dist/ScrollTrigger.min.js'));
-app.get('/vendor/motion.js', sf('node_modules/motion/dist/motion.js'));
+app.use('/vendor', express.static(path.join(ROOT, 'vendor'))); // committed copies of three, gsap, motion (npm run vendor)
 
 app.listen(PORT, () => {
   console.log(`Portfolio:  http://localhost:${PORT}`);
