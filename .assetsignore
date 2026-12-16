@@ -1,0 +1,10 @@
+# files Cloudflare should not publish as static assets
+server.js
+package.json
+package-lock.json
+README.md
+tools
+data
+uploads
+.gitignore
+.assetsignore
