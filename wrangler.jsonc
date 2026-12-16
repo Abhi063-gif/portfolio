@@ -1,0 +1,13 @@
+{
+  "name": "abhishek-portfolio",
+  "compatibility_date": "2026-12-16",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "."
+  }
+}
