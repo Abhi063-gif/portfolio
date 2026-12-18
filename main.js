@@ -302,17 +302,18 @@
   { const m = location.hash.match(/^#project-(\d+)$/); if (m && +m[1] < DN) { if (+m[1] < N) goIdx(+m[1]); requestAnimationFrame(() => openDetail(+m[1], null, true)); } }
   renderC(); addEventListener('resize', renderC);
 
-  /* ============ ASCII PORTRAIT (matches Let's talk dot assembly + cursor physics) ============ */
+  /* ============ ASCII PORTRAIT (identical Let's talk dot assembly + cursor physics) ============ */
   const A = window.ASCII_PORTRAIT, portrait = $('#portrait'), base = $('#asciiBase'), lit = $('#asciiLit'), aboutSec = $('#about');
   const fx = document.createElement('canvas'); fx.id = 'asciiFx'; fx.setAttribute('aria-hidden', 'true'); portrait.appendChild(fx);
-  const APAD = 56, ADUR = 1150;
-  const AG = { gl: [], w: 0, h: 0, cw: 0, ch: 0, dp: 1, cb: null, cl: null, cf: null, active: new Set(), mx: -9999, my: -9999, raf: 0, dirty: false, R: 110, shown: false, asm: false, t0: 0, inView: false };
+  const APAD = 170, ADUR = 1150;
+  const AG = { gl: [], w: 0, h: 0, cw: 0, ch: 0, dp: 1, cb: null, cl: null, cf: null, active: new Set(), mx: -9999, my: -9999, raf: 0, dirty: false, R: 140, shown: false, asm: false, t0: 0, inView: false };
   const colBase = l => 'rgba(240,240,240,' + (.2 + l * .75).toFixed(3) + ')', colLit = l => 'rgba(196,255,50,' + (.6 + l * .4).toFixed(3) + ')';
   function drawAscii() {
     const r = portrait.getBoundingClientRect(); if (!r.width) return;
     const w = Math.ceil(r.width), h = Math.ceil(r.height), dp = Math.min(devicePixelRatio || 1, 2);
+    if (w === AG.w && h === AG.h && dp === AG.dp && AG.gl.length) return;
     const cw = w / A.cols, ch = h / A.rows;
-    AG.w = w; AG.h = h; AG.cw = cw; AG.ch = ch; AG.dp = dp; AG.active.clear(); AG.gl = []; AG.R = Math.max(90, w * .24);
+    AG.w = w; AG.h = h; AG.cw = cw; AG.ch = ch; AG.dp = dp; AG.active.clear(); AG.gl = []; AG.R = Math.max(100, w * .28);
     [base, lit].forEach(c => { c.width = w * dp; c.height = h * dp; });
     fx.width = (w + APAD * 2) * dp; fx.height = (h + APAD * 2) * dp;
     fx.style.cssText = `position:absolute;left:${-APAD}px;top:${-APAD}px;width:${w + APAD * 2}px;height:${h + APAD * 2}px;pointer-events:none`;
@@ -336,14 +337,15 @@
       if (AG.inView) assembleA();
     } else AG.shown = true;
   }
+  /* entrance: glyphs fly in from a scattered cloud, lime & scaled down as they land left to right */
   function assembleA() {
     if (reduce || !AG.cf || !AG.gl.length) return;
     cancelAnimationFrame(AG.raf); AG.raf = 0; AG.active.clear();
     const { w, h, cb, cl } = AG;
     cb.clearRect(0, 0, w, h); cl.clearRect(0, 0, w, h);
     for (const g of AG.gl) {
-      const a = Math.random() * 6.2832, rad = 36 + Math.random() * APAD * 2.2;
-      g.sx = Math.max(-APAD, Math.min(w + APAD, g.hx + Math.cos(a) * rad + (Math.random() - .5) * w * .45));
+      const a = Math.random() * 6.2832, rad = 40 + Math.random() * APAD * 1.4;
+      g.sx = Math.max(-APAD, Math.min(w + APAD, g.hx + Math.cos(a) * rad + (Math.random() - .5) * w * .5));
       g.sy = Math.max(-APAD, Math.min(h + APAD, g.hy + Math.sin(a) * rad));
       g.dl = (g.hx / w) * 650 + Math.random() * 380;
       g.a = 0; g.x = g.sx; g.y = g.sy; g.vx = g.vy = 0; g.n = 0; g.act = false;
@@ -371,11 +373,15 @@
         g.a = k; g.x = g.sx + (g.hx - g.sx) * e; g.y = g.sy + (g.hy - g.sy) * e;
         bk[Math.min(3, (k * 4) | 0)].push(g);
       }
+      const baseF = '500 ' + ch * .95 + 'px "IBM Plex Mono",monospace';
       bk.forEach((b, i) => {
         if (!b.length) return;
-        cf.fillStyle = 'rgba(196,255,50,' + [.3, .55, .8, 1][i] + ')';
-        for (const g of b) cf.fillText(g.c, g.x, g.y - ch / 2);
+        const sc = 1.6 - ((i + .5) / 4) * .6;
+        cf.font = '500 ' + (ch * .95 * sc).toFixed(2) + 'px "IBM Plex Mono",monospace';
+        cf.fillStyle = 'rgba(196,255,50,' + ((i + 1) * .25) + ')';
+        for (const g of b) cf.fillText(g.c, g.x, g.y - (ch * sc) / 2);
       });
+      cf.font = baseF;
       if (!flying) { AG.asm = false; cf.clearRect(-APAD, -APAD, w + APAD * 2, h + APAD * 2); AG.dirty = true; }
     }
     if (!AG.asm) {
@@ -405,8 +411,13 @@
           continue;
         }
         moving = true;
-        cf.fillStyle = n > .05 ? 'rgba(196,255,50,' + (.45 + n * .55).toFixed(2) + ')' : colBase(g.l);
-        cf.fillText(g.c, g.x, g.y - ch / 2);
+        cf.fillStyle = n > .05 ? 'rgba(196,255,50,' + (.4 + n * .6).toFixed(2) + ')' : colBase(g.l);
+        if (n > .05) {
+          const sc = 1 + n * .7;
+          cf.save(); cf.translate(g.x, g.y); cf.scale(sc, sc);
+          cf.fillText(g.c, 0, -ch / 2);
+          cf.restore();
+        } else cf.fillText(g.c, g.x, g.y - ch / 2);
       }
     }
     AG.raf = moving || AG.dirty || AG.asm ? requestAnimationFrame(tickA) : 0;
@@ -415,14 +426,14 @@
   if (!reduce) {
     new IntersectionObserver(es => {
       const e = es[0];
-      AG.inView = e.isIntersecting && e.intersectionRatio >= .25;
+      AG.inView = e.isIntersecting && e.intersectionRatio >= .45;
       if (AG.inView && !AG.shown) assembleA();
       else if (!e.isIntersecting && AG.shown) {
         AG.shown = false; AG.asm = false; AG.active.clear(); cancelAnimationFrame(AG.raf); AG.raf = 0;
         AG.cb?.clearRect(0, 0, AG.w, AG.h); AG.cl?.clearRect(0, 0, AG.w, AG.h);
         AG.cf?.clearRect(-APAD, -APAD, AG.w + APAD * 2, AG.h + APAD * 2);
       }
-    }, { threshold: [0, .25] }).observe(portrait);
+    }, { threshold: [0, .45] }).observe(portrait);
   } else AG.shown = true;
   (document.fonts?.ready || Promise.resolve()).then(drawAscii);
   let rtA = 0; addEventListener('resize', () => { clearTimeout(rtA); rtA = setTimeout(drawAscii, 160); });
