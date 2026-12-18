@@ -1,5 +1,6 @@
 {
   "name": "abhishek-portfolio",
+  "main": "worker.js",
   "compatibility_date": "2026-12-16",
   "observability": {
     "enabled": true,
@@ -8,6 +9,13 @@
     }
   },
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/uploads/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PORTFOLIO_KV"
+    }
+  ]
 }

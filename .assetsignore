@@ -1,5 +1,6 @@
 # files Cloudflare should not publish as static assets
 server.js
+worker.js
 package.json
 package-lock.json
 README.md
@@ -15,6 +16,8 @@ node_modules
 .wrangler
 .env
 .env.*
+.dev.vars
+.dev.vars.*
 wrangler.jsonc
 wrangler.toml
 wrangler.json
