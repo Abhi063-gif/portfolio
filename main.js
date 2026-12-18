@@ -173,7 +173,7 @@
   const pages = $$('.page-position', track);
   const markers = $('#markers'), count = $('#count');
   markers.innerHTML = PROJECTS.map((p, i) => `<button type="button" aria-label="Go to ${esc(p.title)}" data-i="${i}"></button>`).join('');
-  let dragC = null, moved = 0, rafC, startPage = null;
+  let pos = 0, target = 0, vel = 0, dragC = null, moved = 0, rafC, startPage = null;
   function renderC() {
     if (!N) return;
     const W = pages[0].offsetWidth;
