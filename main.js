@@ -174,7 +174,7 @@
   const pages = $$('.page-position', track);
   const markers = $('#markers'), count = $('#count');
   markers.innerHTML = PROJECTS.map((p, i) => `<button type="button" aria-label="Go to ${esc(p.title)}" data-i="${i}"></button>`).join('');
-  let pos = 0, target = 0, vel = 0, dragC = null, moved = 0, rafC;
+  let dragC = null, moved = 0, rafC, startPage = null;
   function renderC() {
     if (!N) return;
     const W = pages[0].offsetWidth;
@@ -201,73 +201,106 @@
   $('#prev').addEventListener('click', () => { goC(Math.round(pos) - 1); });
   $('#next').addEventListener('click', () => { goC(Math.round(pos) + 1); });
   markers.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goIdx(+b.dataset.i); });
-  track.addEventListener('pointerdown', e => { dragC = { x: e.clientX, p: pos, t: performance.now(), lx: e.clientX }; moved = 0; track.setPointerCapture(e.pointerId); cancelAnimationFrame(rafC); rafC = requestAnimationFrame(stepC); });
-  track.addEventListener('pointermove', e => {
-    if (!dragC) return; const W = pages[0].offsetWidth * .88; const dx = e.clientX - dragC.x; moved = Math.max(moved, Math.abs(dx)); if (moved > 5) track.setAttribute('data-dragging', '');
-    pos = dragC.p - dx / W; vel = (dragC.lx - e.clientX) / W; dragC.lx = e.clientX;
+  track.addEventListener('pointerdown', e => {
+    startPage = e.target.closest('.page-position');
+    dragC = { x: e.clientX, p: pos, t: performance.now(), lx: e.clientX, id: e.pointerId, cap: false };
+    moved = 0; cancelAnimationFrame(rafC); rafC = requestAnimationFrame(stepC);
   });
-  const endC = () => { if (!dragC) return; const v = vel; dragC = null; track.removeAttribute('data-dragging'); target = Math.round(pos + v * 6); vel = 0; cancelAnimationFrame(rafC); rafC = requestAnimationFrame(stepC); };
+  track.addEventListener('pointermove', e => {
+    if (!dragC) return; const W = pages[0].offsetWidth * .88; const dx = e.clientX - dragC.x; moved = Math.max(moved, Math.abs(dx));
+    if (moved > 5) {
+      track.setAttribute('data-dragging', '');
+      if (!dragC.cap) { dragC.cap = true; try { track.setPointerCapture(dragC.id); } catch {} }
+    }
+    if (moved > 5) { pos = dragC.p - dx / W; vel = (dragC.lx - e.clientX) / W; dragC.lx = e.clientX; }
+  });
+  const endC = () => {
+    if (!dragC) return;
+    const wasDrag = moved > 5, v = vel, baseP = dragC.p;
+    if (dragC.cap) { try { track.releasePointerCapture(dragC.id); } catch {} }
+    dragC = null; track.removeAttribute('data-dragging');
+    target = wasDrag ? Math.round(pos + v * 6) : Math.round(baseP);
+    vel = 0; cancelAnimationFrame(rafC); rafC = requestAnimationFrame(stepC);
+  };
   track.addEventListener('pointerup', endC); track.addEventListener('pointercancel', endC);
   track.addEventListener('click', e => {
-    const pg = e.target.closest('.page-position'); if (!pg) return;
+    const pg = e.target.closest('.page-position') || startPage; startPage = null; if (!pg) return;
     const i = +pg.dataset.i;
     e.preventDefault();
     if (moved > 5) { moved = 0; return; }
-    if (i !== (((Math.round(pos) % N) + N) % N)) { goIdx(i); return; }
-    openDetail(i, e.target.closest('.card'));
+    const active = ((Math.round(pos) % N) + N) % N;
+    if (i !== active) goIdx(i);
+    openDetail(i, pg.querySelector('.card'));
   });
   track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') goC(Math.round(pos) + 1); if (e.key === 'ArrowLeft') goC(Math.round(pos) - 1); });
   /* ============ PROJECT DETAIL OVERLAY ============ */
-  const M = window.Motion, dEl = $('#detail'), dBody = $('#dBody');
+  const M = window.Motion, dEl = $('#detail'), dBody = $('#dBody'), DETAIL_LIST = [...PROJECTS, ...MORE], DN = DETAIL_LIST.length;
   let dIdx = 0, dOpener = null, dOpen = false;
   const pad2 = n => String(n).padStart(2, '0');
-  function detailHTML(p) {
+  function detailHTML(p, idx) {
     const imgs = p.images;
     const stage = imgs.length
       ? `<div class="d-stage"><img id="dMain" src="${esc(imgs[0])}" alt="${esc(p.title)}, image 1 of ${imgs.length}"></div>` + (imgs.length > 1 ? `<div class="d-thumbs">${imgs.map((u, i) => `<button type="button" class="d-thumb" data-i="${i}" aria-label="Show image ${i + 1}" ${i ? '' : 'aria-current="true"'}><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : '')
       : p.figma ? `<div class="d-stage"><iframe title="${esc(p.title)} in Figma" src="${esc(figmaEmbed(p.figma))}" allowfullscreen loading="lazy"></iframe></div>`
-      : `<div class="d-stage d-art">${posterArt(p, PROJECTS.indexOf(p))}</div>`;
+      : `<div class="d-stage d-art">${posterArt(p, idx)}</div>`;
     const paras = (p.desc || '').split(/\n{2,}/).filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('');
     const links = [
-      p.live && `<a class="pill primary" href="${esc(p.live)}" target="_blank" rel="noopener noreferrer">Live project ${EXT_ARROW}</a>`,
-      p.github && `<a class="text-link" href="${esc(p.github)}" target="_blank" rel="noopener noreferrer">GitHub ${EXT_ARROW}</a>`,
-      p.figma && `<a class="text-link" href="${esc(p.figma)}" target="_blank" rel="noopener noreferrer">Open in Figma ${EXT_ARROW}</a>`
+      p.live && `<a class="pill primary" href="${esc(p.live)}" target="_blank" rel="noopener noreferrer">Live site ${EXT_ARROW}</a>`,
+      p.github && `<a class="pill d-ghost" href="${esc(p.github)}" target="_blank" rel="noopener noreferrer">GitHub ${EXT_ARROW}</a>`,
+      p.figma && `<a class="pill d-ghost" href="${esc(p.figma)}" target="_blank" rel="noopener noreferrer">Open in Figma ${EXT_ARROW}</a>`
     ].filter(Boolean).join('');
-    return `<div class="d-media" style="--tone:${p.tone}">${stage}</div><div class="d-info" style="--tone:${p.tone}"><p class="meta">${esc(p.label)}${p.year ? ' · ' + esc(p.year) : ''}</p><h2 id="dTitle">${esc(p.title)}</h2><div class="d-desc">${paras}</div>${p.tech.length ? `<ul class="d-tech" aria-label="Tech used">${p.tech.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${links ? `<div class="d-links">${links}</div>` : ''}</div>`;
+    return `<div class="d-media" style="--tone:${p.tone}">${stage}</div><div class="d-info" style="--tone:${p.tone}"><div class="d-head"><p class="meta">${esc(p.label)}${p.year ? ' · ' + esc(p.year) : ''}</p><h2 id="dTitle">${esc(p.title)}</h2></div><section class="d-section" aria-labelledby="dDescLabel"><h3 class="d-sec-title" id="dDescLabel">Description</h3><div class="d-desc">${paras || '<p>No description provided.</p>'}</div></section><section class="d-section" aria-labelledby="dStackLabel"><h3 class="d-sec-title" id="dStackLabel">Tech stack</h3>${p.tech.length ? `<ul class="d-tech" aria-label="Tech used">${p.tech.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="d-empty">Not specified.</p>'}</section>${links ? `<section class="d-section" aria-labelledby="dLinksLabel"><h3 class="d-sec-title" id="dLinksLabel">Links</h3><div class="d-links">${links}</div></section>` : ''}</div>`;
   }
   function fillDetail(i, animate) {
-    dIdx = ((i % N) + N) % N; dBody.innerHTML = detailHTML(PROJECTS[dIdx]);
-    $('#dCount').innerHTML = `<b>${pad2(dIdx + 1)}</b> / ${pad2(N)}`; dBody.scrollTop = 0;
-    if (animate && M && !reduce) M.animate([...dBody.children].flatMap(c => [c]), { opacity: [0, 1], y: [28, 0] }, { duration: .6, delay: M.stagger(.09), ease: [.16, 1, .3, 1] });
+    if (!DN) return;
+    dIdx = ((i % DN) + DN) % DN; dBody.innerHTML = detailHTML(DETAIL_LIST[dIdx], dIdx);
+    $('#dCount').innerHTML = `<b>${pad2(dIdx + 1)}</b> / ${pad2(DN)}`; dBody.scrollTop = 0;
+    if (animate && M && !reduce) M.animate([...dBody.children], { opacity: [0, 1], y: [24, 0] }, { duration: .5, delay: M.stagger(.08), ease: [.16, 1, .3, 1] });
   }
-  function openDetail(i, opener) {
-    if (dOpen) return; dOpen = true; dOpener = opener || document.activeElement; fillDetail(i, true);
+  function openDetail(i, opener, fromPop = false) {
+    if (!DN) return;
+    if (dOpen) { fillDetail(i, true); return; }
+    dOpen = true; dOpener = opener || document.activeElement; fillDetail(i, true);
     dEl.hidden = false; document.documentElement.style.overflow = 'hidden';
-    if (M && !reduce) M.animate(dEl, { opacity: [0, 1] }, { duration: .3 });
-    $('#dClose').focus({ preventScroll: true }); history.replaceState(null, '', '#project-' + dIdx);
+    if (M && !reduce) M.animate(dEl, { opacity: [0, 1] }, { duration: .28 });
+    $('#dClose').focus({ preventScroll: true });
+    if (!fromPop && location.hash !== '#project-' + dIdx) history.pushState({ detail: dIdx }, '', '#project-' + dIdx);
   }
-  function closeDetail() {
+  function closeDetail(fromPop = false) {
     if (!dOpen) return; dOpen = false;
     const done = () => { dEl.hidden = true; dBody.innerHTML = ''; document.documentElement.style.overflow = ''; dOpener?.focus?.({ preventScroll: true }); };
-    history.replaceState(null, '', location.pathname + location.search);
+    if (!fromPop) {
+      if (history.state && typeof history.state.detail === 'number') history.back();
+      else history.replaceState(null, '', location.pathname + location.search);
+    }
     if (M && !reduce) M.animate(dEl, { opacity: [1, 0] }, { duration: .22 }).finished.then(done, done); else done();
   }
-  const stepDetail = d => { if (dOpen) { fillDetail(dIdx + d, true); goIdx(dIdx); } };
-  $('#dClose').addEventListener('click', closeDetail);
+  const stepDetail = d => {
+    if (!dOpen) return;
+    fillDetail(dIdx + d, true);
+    if (dIdx < N) goIdx(dIdx);
+    history.replaceState({ detail: dIdx }, '', '#project-' + dIdx);
+  };
+  $('#dClose').addEventListener('click', () => closeDetail(false));
   $('#dPrev').addEventListener('click', () => stepDetail(-1)); $('#dNext').addEventListener('click', () => stepDetail(1));
   dBody.addEventListener('click', e => {
-    const b = e.target.closest('.d-thumb'); if (!b) return; const main = $('#dMain', dBody), imgs = PROJECTS[dIdx].images;
+    const b = e.target.closest('.d-thumb'); if (!b) return; const main = $('#dMain', dBody), imgs = DETAIL_LIST[dIdx].images;
     $$('.d-thumb', dBody).forEach(t => t === b ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
-    main.src = imgs[+b.dataset.i]; main.alt = PROJECTS[dIdx].title + ', image ' + (+b.dataset.i + 1) + ' of ' + imgs.length;
+    main.src = imgs[+b.dataset.i]; main.alt = DETAIL_LIST[dIdx].title + ', image ' + (+b.dataset.i + 1) + ' of ' + imgs.length;
     if (M && !reduce) M.animate(main, { opacity: [0, 1], scale: [.985, 1] }, { duration: .4, ease: [.16, 1, .3, 1] });
+  });
+  addEventListener('popstate', () => {
+    const m = location.hash.match(/^#project-(\d+)$/);
+    if (m && +m[1] < DN) openDetail(+m[1], null, true);
+    else if (dOpen) closeDetail(true);
   });
   document.addEventListener('keydown', e => {
     if (!dOpen) return;
-    if (e.key === 'Escape') closeDetail();
+    if (e.key === 'Escape') closeDetail(false);
     else if (e.key === 'ArrowRight') stepDetail(1); else if (e.key === 'ArrowLeft') stepDetail(-1);
     else if (e.key === 'Tab') { const f = $$('a[href],button,iframe', dEl).filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
   });
-  { const m = location.hash.match(/^#project-(\d+)$/); if (m && +m[1] < N) { goIdx(+m[1]); requestAnimationFrame(() => openDetail(+m[1], null)); } }
+  { const m = location.hash.match(/^#project-(\d+)$/); if (m && +m[1] < DN) { if (+m[1] < N) goIdx(+m[1]); requestAnimationFrame(() => openDetail(+m[1], null, true)); } }
   renderC(); addEventListener('resize', renderC);
 
   /* ============ ASCII PORTRAIT ============ */
@@ -410,9 +443,12 @@
   $('#rows').innerHTML = MORE.map((m, i) => {
     const meta = [m.label, m.year].filter(Boolean).join(' · ');
     const links = [m.live && ['Live project', m.live], m.github && ['GitHub', m.github], m.figma && ['Figma', m.figma]].filter(Boolean).map(([t, u]) => `<a class="text-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ${EXT_ARROW}</a>`).join('');
-    return `<div class="row"><button class="row-head" type="button" aria-expanded="false" aria-controls="rb${i}"><span class="meta">${esc(meta)}</span><span class="ttl">${esc(m.title)}</span><svg class="plus" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 2v14M2 9h14"/></svg></button><div class="row-body" id="rb${i}"><div><p>${esc(m.desc)}</p>${m.tech.length ? `<ul class="row-tech">${m.tech.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<div class="row-links">${links}</div></div></div></div>`;
+    const pIdx = DETAIL_LIST.indexOf(m);
+    return `<div class="row"><button class="row-head" type="button" aria-expanded="false" aria-controls="rb${i}"><span class="meta">${esc(meta)}</span><span class="ttl">${esc(m.title)}</span><svg class="plus" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 2v14M2 9h14"/></svg></button><div class="row-body" id="rb${i}"><div><p>${esc(m.desc)}</p>${m.tech.length ? `<ul class="row-tech">${m.tech.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<div class="row-links"><button class="text-link row-open" type="button" data-proj="${pIdx}">View details ${EXT_ARROW}</button>${links}</div></div></div></div>`;
   }).join('');
   $('#rows').addEventListener('click', e => {
+    const openBtn = e.target.closest('.row-open');
+    if (openBtn) { openDetail(+openBtn.dataset.proj, openBtn); return; }
     const b = e.target.closest('.row-head'); if (!b) return; const row = b.parentElement, open = !row.classList.contains('open');
     $$('.row.open').forEach(r => { r.classList.remove('open'); $('.row-head', r).setAttribute('aria-expanded', 'false'); });
     if (open) { row.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
