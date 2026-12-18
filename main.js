@@ -456,7 +456,7 @@
       blockList.push(`<section class="about-block" aria-label="Selected work">${blockHead('Built so far', 'Work')}<div class="work-grid">${w.map(p => {
         const pIdx = DETAIL_LIST.indexOf(p);
         const meta = [p.label, p.year].filter(Boolean).join(' · ');
-        return `<button type="button" class="work-card" data-work-proj="${pIdx}"><div class="work-card-top"><span class="meta">${esc(meta || 'Project')}</span>${EXT_ARROW}</div><h3>${esc(p.title)}</h3>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}${p.tech.length ? `<ul class="skill-chips">${p.tech.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</button>`;
+        return `<button type="button" class="work-card" data-work-proj="${pIdx}" style="--tone:${p.tone}"><div class="work-card-top"><span class="meta">${esc(meta || 'Project')}</span>${EXT_ARROW}</div><h3>${esc(p.title)}</h3>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}${p.tech.length ? `<ul class="skill-chips">${p.tech.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</button>`;
       }).join('')}</div></section>`);
     }
   }
@@ -473,6 +473,24 @@
     const btn = e.target.closest('[data-work-proj]');
     if (btn) openDetail(+btn.dataset.workProj, btn);
   });
+  if (!reduce && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    let activeCard = null;
+    const resetCard = c => { if (!c) return; c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); c.style.removeProperty('--mx'); c.style.removeProperty('--my'); };
+    aboutBlocks.addEventListener('pointermove', e => {
+      const card = e.target.closest('.skill-card,.cert-card,.work-card,.info-card');
+      if (activeCard && activeCard !== card) resetCard(activeCard);
+      activeCard = card;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width - .5;
+      const ny = (e.clientY - r.top) / r.height - .5;
+      card.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
+      card.style.setProperty('--rx', (-ny * 9).toFixed(2) + 'deg');
+      card.style.setProperty('--ry', (nx * 10).toFixed(2) + 'deg');
+    });
+    aboutBlocks.addEventListener('pointerleave', () => { resetCard(activeCard); activeCard = null; });
+  }
 
   /* ============ MORE WORK ROWS ============ */
   if (!MORE.length) $('#more').hidden = true;
@@ -612,7 +630,12 @@
     gsap.registerPlugin(ScrollTrigger);
     gsap.from('#top .topbar > *', { y: -22, opacity: 0, duration: .9, ease: 'power3.out', stagger: .08, delay: .1 });
     const reveal = (el, o = {}) => gsap.from(el, { y: 44, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: o.trigger || el, start: o.start || 'top 86%', once: true }, ...o.vars });
-    $$('#projects .heading, #services .heading, #more .heading').forEach(h => reveal(h));
+    $$('#projects .heading, #services .heading, #more .heading, .about-block-head').forEach(h => reveal(h));
+    reveal('.about-copy', { trigger: '.about-intro', start: 'top 84%', vars: { y: 0, scale: 1.02, clearProps: 'transform,opacity' } });
+    $$('.about-block').forEach(blk => {
+      const cards = $$('.skill-card,.cert-card,.work-card,.info-card', blk);
+      if (cards.length) gsap.from(cards, { y: 34, opacity: 0, scale: 1.04, rotationX: 6, transformPerspective: 900, duration: .75, ease: 'power3.out', stagger: .08, clearProps: 'transform,opacity', scrollTrigger: { trigger: blk, start: 'top 84%', once: true } });
+    });
     $$('.service').forEach(el => reveal(el, { start: 'top 82%' }));
     reveal('#gallery .carousel-bar', { trigger: '#gallery', start: 'top 70%' });
     if ($('#rows .row')) gsap.from('#rows .row', { y: 30, opacity: 0, duration: .8, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '#rows', start: 'top 88%', once: true } });

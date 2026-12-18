@@ -184,24 +184,35 @@ h1{margin:0}.selection h1{position:absolute;inset:0;font-size:inherit}
 .about-block-head .note{top:-.05em}
 .about-block-head h2{margin-top:0}
 .skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
-.skill-card,.cert-card,.work-card,.info-card{background:#0d0f12;border:1px solid #ffffff1a;border-radius:16px;padding:clamp(18px,2.2vw,24px);transition:border-color .25s,background-color .25s,transform .25s}
-.skill-card h3{margin:0 0 14px;font:700 clamp(18px,1.5vw,21px)/1.2 var(--f-head);letter-spacing:-.02em;color:var(--white)}
+.skill-card,.cert-card,.work-card,.info-card{position:relative;overflow:hidden;background:#0d0f12;border:1px solid #ffffff1a;border-radius:16px;padding:clamp(18px,2.2vw,24px);transform-style:preserve-3d;will-change:transform;--mx:50%;--my:50%;--rx:0deg;--ry:0deg;transition:border-color .3s,background-color .3s,box-shadow .35s,transform .32s cubic-bezier(.16,1,.3,1)}
+.skill-card::before,.cert-card::before,.work-card::before,.info-card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(300px circle at var(--mx) var(--my),color-mix(in srgb,var(--tone,var(--acid)) 20%,transparent),transparent 70%);transition:opacity .35s ease}
+.skill-card::after,.cert-card::after,.work-card::after,.info-card::after{content:"";position:absolute;top:0;left:18px;right:18px;height:1.5px;pointer-events:none;opacity:0;transform:scaleX(.3);background:linear-gradient(90deg,transparent,var(--tone,var(--acid)),transparent);transition:opacity .35s ease,transform .4s cubic-bezier(.16,1,.3,1)}
+.skill-card>*,.cert-card>*,.work-card>*,.info-card>*{position:relative;z-index:1}
+@media (hover:hover) and (pointer:fine){
+  .skill-card:hover,.cert-card:hover,.work-card:hover,.info-card:hover{border-color:color-mix(in srgb,var(--tone,var(--acid)) 58%,transparent);background:#12161c;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) scale(.975);box-shadow:0 22px 48px -18px #000d,0 0 34px -10px color-mix(in srgb,var(--tone,var(--acid)) 34%,transparent)}
+  .skill-card:hover::before,.cert-card:hover::before,.work-card:hover::before,.info-card:hover::before{opacity:1}
+  .skill-card:hover::after,.cert-card:hover::after,.work-card:hover::after,.info-card:hover::after{opacity:.9;transform:scaleX(1)}
+}
+.skill-card h3{margin:0 0 14px;font:700 clamp(18px,1.5vw,21px)/1.2 var(--f-head);letter-spacing:-.02em;color:var(--white);transition:color .25s}
+.skill-card:hover h3,.work-card:hover h3,a.info-card:hover .info-card-top b{color:var(--tone,var(--acid))}
 .skill-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
-.skill-chips li{border:1px solid #ffffff28;border-radius:99px;padding:6px 12px;font:500 12.5px/1.3 var(--f-mono);color:#e4e4e4;background:#ffffff07;transition:border-color .2s,color .2s,background .2s}
-.skill-chips li:hover{border-color:var(--acid);color:var(--acid);background:#c4ff3212}
+.skill-chips li{border:1px solid #ffffff28;border-radius:99px;padding:6px 12px;font:500 12.5px/1.3 var(--f-mono);color:#e4e4e4;background:#ffffff07;transition:border-color .22s,color .22s,background .22s,transform .22s}
+.skill-card:hover .skill-chips li{border-color:#ffffff38}
+.skill-chips li:hover{border-color:var(--acid);color:var(--acid);background:#c4ff3214;transform:translateY(-2px)}
 .certs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px}
 .cert-card{display:flex;align-items:center;gap:16px;padding:16px 18px}
-a.cert-card:hover,.work-card:hover,a.info-card:hover{border-color:color-mix(in srgb,var(--acid) 55%,transparent);background:#12151a;transform:translateY(-2px)}
-.cert-img{width:76px;height:54px;border-radius:8px;object-fit:cover;border:1px solid #ffffff24;flex-shrink:0;background:#16191f}
+.cert-img{width:76px;height:54px;border-radius:8px;object-fit:cover;border:1px solid #ffffff24;flex-shrink:0;background:#16191f;transform:scale(1.06);transition:transform .42s cubic-bezier(.16,1,.3,1),border-color .3s}
+.cert-card:hover .cert-img{transform:scale(.94);border-color:color-mix(in srgb,var(--acid) 55%,transparent)}
 .cert-t{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
-.cert-t b,.info-card-top b{font:700 clamp(15px,1.3vw,18px)/1.3 var(--f-head);letter-spacing:-.015em;color:var(--white)}
+.cert-t b,.info-card-top b{font:700 clamp(15px,1.3vw,18px)/1.3 var(--f-head);letter-spacing:-.015em;color:var(--white);transition:color .25s}
 .cert-t span,.info-sub{color:var(--text-2);font-size:13.5px}
 .cert-go{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:600 13px var(--f-body);color:var(--acid);white-space:nowrap;flex-shrink:0}
-.cert-go svg{transition:transform .2s}a.cert-card:hover .cert-go svg{transform:translate(2px,-2px)}
+.cert-go svg,.work-card-top svg,.info-card-top svg{transition:transform .25s}a.cert-card:hover .cert-go svg,.work-card:hover .work-card-top svg,a.info-card:hover .info-card-top svg{transform:translate(3px,-3px)}
 .work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
 .work-card{display:flex;flex-direction:column;gap:12px;text-align:left;width:100%}
-.work-card-top,.info-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--acid)}
-.work-card h3{margin:0;font:700 clamp(19px,1.6vw,24px)/1.2 var(--f-head);letter-spacing:-.02em;color:var(--white)}
+.work-card-top,.info-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--tone,var(--acid))}
+.work-card-top .meta{color:var(--tone,var(--acid))}
+.work-card h3{margin:0;font:700 clamp(19px,1.6vw,24px)/1.2 var(--f-head);letter-spacing:-.02em;color:var(--white);transition:color .25s}
 .work-card p,.info-note{color:var(--text-2);font-size:14.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .work-card .skill-chips{margin-top:auto;padding-top:4px}
 .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
