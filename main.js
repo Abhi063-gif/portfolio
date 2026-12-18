@@ -153,7 +153,6 @@
     const max = document.documentElement.scrollHeight - innerHeight; prog.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
     let cur = secIds[0]; secIds.forEach(id => { const el = $(id); if (el && el.getBoundingClientRect().top < innerHeight * .45) cur = id; });
     navLinks.forEach(a => a.getAttribute('href') === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
-    journeyUpdate();
   }
   addEventListener('scroll', onScroll, { passive: true });
 
@@ -303,140 +302,177 @@
   { const m = location.hash.match(/^#project-(\d+)$/); if (m && +m[1] < DN) { if (+m[1] < N) goIdx(+m[1]); requestAnimationFrame(() => openDetail(+m[1], null, true)); } }
   renderC(); addEventListener('resize', renderC);
 
-  /* ============ ASCII PORTRAIT ============ */
-  const A = window.ASCII_PORTRAIT, portrait = $('#portrait'), base = $('#asciiBase'), lit = $('#asciiLit');
+  /* ============ ASCII PORTRAIT (matches Let's talk dot assembly + cursor physics) ============ */
+  const A = window.ASCII_PORTRAIT, portrait = $('#portrait'), base = $('#asciiBase'), lit = $('#asciiLit'), aboutSec = $('#about');
   const fx = document.createElement('canvas'); fx.id = 'asciiFx'; fx.setAttribute('aria-hidden', 'true'); portrait.appendChild(fx);
-  const AG = { gl: [], cw: 0, ch: 0, dp: 1, cb: null, cl: null, cf: null, active: new Set(), mx: -9999, my: -9999, raf: 0, dirty: false, R: 105, shown: false, asm: false, araf: 0, want: false };
+  const APAD = 56, ADUR = 1150;
+  const AG = { gl: [], w: 0, h: 0, cw: 0, ch: 0, dp: 1, cb: null, cl: null, cf: null, active: new Set(), mx: -9999, my: -9999, raf: 0, dirty: false, R: 110, shown: false, asm: false, t0: 0, inView: false };
   const colBase = l => 'rgba(240,240,240,' + (.2 + l * .75).toFixed(3) + ')', colLit = l => 'rgba(196,255,50,' + (.6 + l * .4).toFixed(3) + ')';
   function drawAscii() {
     const r = portrait.getBoundingClientRect(); if (!r.width) return;
-    const dp = Math.min(devicePixelRatio || 1, 2), cw = r.width / A.cols, ch = r.height / A.rows;
-    AG.cw = cw; AG.ch = ch; AG.dp = dp; AG.active.clear(); AG.gl = []; AG.R = Math.max(80, r.width * .2);
-    [base, lit, fx].forEach(c => { c.width = r.width * dp; c.height = r.height * dp; });
-    const [cb, cl, cf] = [base, lit, fx].map(c => { const g = c.getContext('2d'); g.scale(dp, dp); g.font = '500 ' + ch * .95 + 'px "IBM Plex Mono",monospace'; g.textBaseline = 'top'; g.textAlign = 'center'; return g; });
+    const w = Math.ceil(r.width), h = Math.ceil(r.height), dp = Math.min(devicePixelRatio || 1, 2);
+    const cw = w / A.cols, ch = h / A.rows;
+    AG.w = w; AG.h = h; AG.cw = cw; AG.ch = ch; AG.dp = dp; AG.active.clear(); AG.gl = []; AG.R = Math.max(90, w * .24);
+    [base, lit].forEach(c => { c.width = w * dp; c.height = h * dp; });
+    fx.width = (w + APAD * 2) * dp; fx.height = (h + APAD * 2) * dp;
+    fx.style.cssText = `position:absolute;left:${-APAD}px;top:${-APAD}px;width:${w + APAD * 2}px;height:${h + APAD * 2}px;pointer-events:none`;
+    const [cb, cl] = [base, lit].map(c => {
+      const g = c.getContext('2d'); g.setTransform(dp, 0, 0, dp, 0, 0);
+      g.font = '500 ' + ch * .95 + 'px "IBM Plex Mono",monospace'; g.textBaseline = 'top'; g.textAlign = 'center'; return g;
+    });
+    const cf = fx.getContext('2d');
+    cf.setTransform(dp, 0, 0, dp, APAD * dp, APAD * dp);
+    cf.font = '500 ' + ch * .95 + 'px "IBM Plex Mono",monospace'; cf.textBaseline = 'top'; cf.textAlign = 'center';
     AG.cb = cb; AG.cl = cl; AG.cf = cf;
     for (let y = 0; y < A.rows; y++) for (let x = 0; x < A.cols; x++) {
-      const c = A.text[y][x]; if (c === ' ') continue; const l = +A.lum[y][x] / 9, hx = x * cw + cw / 2, hy = y * ch + ch / 2;
-      AG.gl.push({ c, l, hx, hy, x: hx, y: hy, vx: 0, vy: 0, n: 0, act: false });
-      cb.fillStyle = colBase(l); cb.fillText(c, hx, hy - ch / 2); cl.fillStyle = colLit(l); cl.fillText(c, hx, hy - ch / 2);
+      const c = A.text[y][x]; if (c === ' ') continue;
+      const l = +A.lum[y][x] / 9, hx = x * cw + cw / 2, hy = y * ch + ch / 2;
+      AG.gl.push({ c, l, hx, hy, x: hx, y: hy, vx: 0, vy: 0, n: 0, a: 1, act: false });
+      if (reduce) { cb.fillStyle = colBase(l); cb.fillText(c, hx, hy - ch / 2); cl.fillStyle = colLit(l); cl.fillText(c, hx, hy - ch / 2); }
     }
-    if (AG.asm) { cancelAnimationFrame(AG.araf); AG.asm = false; AG.shown = true; }
-    if (!AG.shown && !reduce) { cb.clearRect(0, 0, r.width, r.height); cl.clearRect(0, 0, r.width, r.height); syncA(); }
+    if (!reduce) {
+      AG.shown = false; AG.asm = false; cancelAnimationFrame(AG.raf); AG.raf = 0;
+      cb.clearRect(0, 0, w, h); cl.clearRect(0, 0, w, h); cf.clearRect(-APAD, -APAD, w + APAD * 2, h + APAD * 2);
+      if (AG.inView) assembleA();
+    } else AG.shown = true;
   }
-  /* entrance: the glyphs fly in from a scattered cloud and land top to bottom */
   function assembleA() {
     if (reduce || !AG.cf || !AG.gl.length) return;
-    cancelAnimationFrame(AG.raf); AG.raf = 0; AG.active.clear(); cancelAnimationFrame(AG.araf);
-    const W = fx.width / AG.dp, H = fx.height / AG.dp;
-    for (const g of AG.gl) { const a = Math.random() * 6.2832, rad = (.18 + Math.random() * .7) * Math.max(W, H); g.sx = W / 2 + Math.cos(a) * rad; g.sy = H * .45 + Math.sin(a) * rad * .8; g.dl = (g.hy / H) * 700 + Math.random() * 500; g.done = false; g.vx = g.vy = 0; }
-    AG.cb.clearRect(0, 0, W, H); AG.cl.clearRect(0, 0, W, H); AG.asm = true; AG.shown = true; AG.t0 = performance.now(); AG.araf = requestAnimationFrame(stepAsm);
-  }
-  function stepAsm(now) {
-    const { cb, cl, cf, ch, dp } = AG, W = fx.width / dp, H = fx.height / dp, t = now - AG.t0, D = 1250; let left = false;
-    cf.clearRect(0, 0, W, H); const bk = [[], [], [], [], []];
+    cancelAnimationFrame(AG.raf); AG.raf = 0; AG.active.clear();
+    const { w, h, cb, cl } = AG;
+    cb.clearRect(0, 0, w, h); cl.clearRect(0, 0, w, h);
     for (const g of AG.gl) {
-      if (g.done) continue; const k = (t - g.dl) / D; left = true; if (k <= 0) continue;
-      if (k >= 1) { g.done = true; g.x = g.hx; g.y = g.hy; cb.fillStyle = colBase(g.l); cb.fillText(g.c, g.hx, g.hy - ch / 2); cl.fillStyle = colLit(g.l); cl.fillText(g.c, g.hx, g.hy - ch / 2); continue; }
-      const e = 1 - Math.pow(1 - k, 4), sw = Math.sin(k * Math.PI) * 22 * (g.l - .5);
-      g.x = g.sx + (g.hx - g.sx) * e + sw; g.y = g.sy + (g.hy - g.sy) * e; bk[Math.min(4, (k * 5) | 0)].push(g);
+      const a = Math.random() * 6.2832, rad = 36 + Math.random() * APAD * 2.2;
+      g.sx = Math.max(-APAD, Math.min(w + APAD, g.hx + Math.cos(a) * rad + (Math.random() - .5) * w * .45));
+      g.sy = Math.max(-APAD, Math.min(h + APAD, g.hy + Math.sin(a) * rad));
+      g.dl = (g.hx / w) * 650 + Math.random() * 380;
+      g.a = 0; g.x = g.sx; g.y = g.sy; g.vx = g.vy = 0; g.n = 0; g.act = false;
     }
-    bk.forEach((b, i) => { if (!b.length) return; cf.fillStyle = 'rgba(196,255,50,' + [.25, .5, .75, .9, 1][i] + ')'; for (const g of b) cf.fillText(g.c, g.x, g.y - ch / 2); });
-    if (left) AG.araf = requestAnimationFrame(stepAsm); else { AG.asm = false; cf.clearRect(0, 0, W, H); }
+    AG.shown = true; AG.asm = true; AG.t0 = performance.now(); kickA();
   }
-  /* show when the portrait is on screen and the About stop is the active one; reset after it leaves */
-  let aIn = false, aOff = 0; const stop0 = portrait.closest('.stop');
-  function syncA() {
-    const want = aIn && stop0.classList.contains('on');
-    if (want && !AG.shown) { clearTimeout(aOff); assembleA(); }
-    else if (!want && AG.shown) { clearTimeout(aOff); aOff = setTimeout(() => { if (aIn && stop0.classList.contains('on')) return; cancelAnimationFrame(AG.araf); AG.asm = false; AG.shown = false; const W = fx.width / AG.dp, H = fx.height / AG.dp; AG.cb?.clearRect(0, 0, W, H); AG.cl?.clearRect(0, 0, W, H); AG.cf?.clearRect(0, 0, W, H); }, 700); }
-  }
-  if (!reduce) {
-    portrait.style.animation = 'none';
-    new IntersectionObserver(es => { aIn = es[0].isIntersecting; syncA(); }, { threshold: .3 }).observe(portrait);
-    new MutationObserver(syncA).observe(stop0, { attributes: true, attributeFilter: ['class'] });
-  } else AG.shown = true;
   function tickA() {
-    const { cw, ch, cb, cl, cf, mx, my, R, dp } = AG; if (!cf) return;
-    if (AG.dirty) { // wake glyphs the pointer has reached: lift them off the static layers
-      AG.dirty = false;
-      if (mx > -999) for (const g of AG.gl) { if (g.act) continue; const dx = mx - g.hx, dy = my - g.hy; if (dx * dx + dy * dy < R * R) { g.act = true; AG.active.add(g); cb.clearRect(g.hx - cw / 2 - .5, g.hy - ch / 2 - .5, cw + 1, ch + 1); cl.clearRect(g.hx - cw / 2 - .5, g.hy - ch / 2 - .5, cw + 1, ch + 1); } }
-    }
-    cf.clearRect(0, 0, fx.width / dp, fx.height / dp);
-    for (const g of AG.active) {
-      let tx = g.hx, ty = g.hy, n = 0; const dx = mx - g.hx, dy = my - g.hy, d2 = dx * dx + dy * dy;
-      if (d2 < R * R) { n = 1 - Math.sqrt(d2) / R; const f = n * n * .55; tx += dx * f; ty += dy * f; }
-      g.vx = (g.vx + (tx - g.x) * .15) * .74; g.vy = (g.vy + (ty - g.y) * .15) * .74; g.x += g.vx; g.y += g.vy; g.n = n;
-      if (n === 0 && Math.abs(g.x - g.hx) < .08 && Math.abs(g.y - g.hy) < .08 && Math.abs(g.vx) < .02 && Math.abs(g.vy) < .02) { // settled: put it back on the static layers
-        g.act = false; AG.active.delete(g); g.x = g.hx; g.y = g.hy;
-        cb.fillStyle = colBase(g.l); cb.fillText(g.c, g.hx, g.hy - ch / 2); cl.fillStyle = colLit(g.l); cl.fillText(g.c, g.hx, g.hy - ch / 2); continue;
+    const { w, h, cw, ch, cb, cl, cf, mx, my, R } = AG; if (!cf || !AG.shown) { AG.raf = 0; return; }
+    let moving = false;
+    if (AG.asm) {
+      const t = performance.now() - AG.t0; let flying = false;
+      cf.clearRect(-APAD, -APAD, w + APAD * 2, h + APAD * 2);
+      const bk = [[], [], [], []];
+      for (const g of AG.gl) {
+        if (g.a >= 1) continue;
+        const k = (t - g.dl) / ADUR; flying = true; moving = true;
+        if (k <= 0) continue;
+        if (k >= 1) {
+          g.a = 1; g.x = g.hx; g.y = g.hy; g.vx = g.vy = 0;
+          cb.fillStyle = colBase(g.l); cb.fillText(g.c, g.hx, g.hy - ch / 2);
+          cl.fillStyle = colLit(g.l); cl.fillText(g.c, g.hx, g.hy - ch / 2);
+          continue;
+        }
+        const e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+        g.a = k; g.x = g.sx + (g.hx - g.sx) * e; g.y = g.sy + (g.hy - g.sy) * e;
+        bk[Math.min(3, (k * 4) | 0)].push(g);
       }
-      cf.fillStyle = n > .04 ? 'rgba(196,255,50,' + (.55 + n * .45).toFixed(2) + ')' : colBase(g.l); cf.fillText(g.c, g.x, g.y - ch / 2);
+      bk.forEach((b, i) => {
+        if (!b.length) return;
+        cf.fillStyle = 'rgba(196,255,50,' + [.3, .55, .8, 1][i] + ')';
+        for (const g of b) cf.fillText(g.c, g.x, g.y - ch / 2);
+      });
+      if (!flying) { AG.asm = false; cf.clearRect(-APAD, -APAD, w + APAD * 2, h + APAD * 2); AG.dirty = true; }
     }
-    AG.raf = AG.active.size || AG.dirty ? requestAnimationFrame(tickA) : 0;
+    if (!AG.asm) {
+      if (AG.dirty) {
+        AG.dirty = false;
+        if (mx > -999) for (const g of AG.gl) {
+          if (g.act) continue;
+          const dx = mx - g.hx, dy = my - g.hy;
+          if (dx * dx + dy * dy < R * R) {
+            g.act = true; AG.active.add(g);
+            cb.clearRect(g.hx - cw / 2 - .5, g.hy - ch / 2 - .5, cw + 1, ch + 1);
+            cl.clearRect(g.hx - cw / 2 - .5, g.hy - ch / 2 - .5, cw + 1, ch + 1);
+          }
+        }
+      }
+      cf.clearRect(-APAD, -APAD, w + APAD * 2, h + APAD * 2);
+      for (const g of AG.active) {
+        let tx = g.hx, ty = g.hy, n = 0;
+        const dx = mx - g.hx, dy = my - g.hy, d2 = dx * dx + dy * dy;
+        if (d2 < R * R) { n = 1 - Math.sqrt(d2) / R; const f = n * n * .6; tx += dx * f; ty += dy * f; }
+        g.vx = (g.vx + (tx - g.x) * .15) * .74; g.vy = (g.vy + (ty - g.y) * .15) * .74;
+        g.x += g.vx; g.y += g.vy; g.n = n;
+        if (n === 0 && Math.abs(g.x - g.hx) < .06 && Math.abs(g.y - g.hy) < .06 && Math.abs(g.vx) < .02 && Math.abs(g.vy) < .02) {
+          g.act = false; AG.active.delete(g); g.x = g.hx; g.y = g.hy;
+          cb.fillStyle = colBase(g.l); cb.fillText(g.c, g.hx, g.hy - ch / 2);
+          cl.fillStyle = colLit(g.l); cl.fillText(g.c, g.hx, g.hy - ch / 2);
+          continue;
+        }
+        moving = true;
+        cf.fillStyle = n > .05 ? 'rgba(196,255,50,' + (.45 + n * .55).toFixed(2) + ')' : colBase(g.l);
+        cf.fillText(g.c, g.x, g.y - ch / 2);
+      }
+    }
+    AG.raf = moving || AG.dirty || AG.asm ? requestAnimationFrame(tickA) : 0;
   }
   const kickA = () => { if (!AG.raf && !reduce) AG.raf = requestAnimationFrame(tickA); };
-  (document.fonts?.ready || Promise.resolve()).then(drawAscii); addEventListener('resize', drawAscii);
-  $('.journey-stage').addEventListener('pointermove', e => {
-    const r = portrait.getBoundingClientRect(); portrait.style.setProperty('--mx', e.clientX - r.left + 'px'); portrait.style.setProperty('--my', e.clientY - r.top + 'px');
-    AG.mx = e.clientX - r.left; AG.my = e.clientY - r.top; if (AG.asm || !AG.shown) return; AG.dirty = true; kickA();
-  });
-  $('.journey-stage').addEventListener('pointerleave', () => { AG.mx = AG.my = -9999; if (!AG.asm && AG.shown) kickA(); });
-
-  /* ============ JOURNEY (pinned scroll) ============ */
-  const jstage = $('.journey-stage'), jui = $('.journey-ui');
-  const addStop = (label, build) => { const n = $$('.stop', jstage).length, d = document.createElement('div'); d.className = 'stop stop-' + n; d.dataset.stop = n; d.dataset.label = label; d.innerHTML = '<div class="copy' + (n % 2 ? ' right' : '') + '">' + build() + '</div>'; jstage.insertBefore(d, jui); };
-  const rowsOf = (items, map) => '<ul class="credits">' + items.map(o => { const r = map(o); return '<li>' + (r.href ? `<a href="${esc(r.href)}" target="_blank" rel="noopener noreferrer">` : '<div>') + `<b>${esc(r.t)}</b>` + (r.s ? `<span>${esc(r.s)}</span>` : '') + (r.n ? `<span class="note-l">${esc(r.n)}</span>` : '') + (r.href ? '</a>' : '</div>') + '</li>'; }).join('') + '</ul>';
-  if (DATA.content?.length) addStop('Content', () => `<span class="note">On camera</span><h2>Content<span>.</span></h2>${rowsOf(DATA.content, o => ({ t: o.platform, s: o.handle, n: o.desc, href: safe(o.link) }))}`);
-  if (DATA.skills?.length) addStop('Skills', () => `<span class="note">My toolkit</span><h2>Skills<span>.</span></h2><dl class="skills">${DATA.skills.map(g => `<dt>${esc(g.category)}</dt><dd>${(g.items || []).map(t => `<span>${esc(t)}</span>`).join('')}</dd>`).join('')}</dl>`);
-  if (DATA.education?.length) addStop('Education', () => `<span class="note">Studies</span><h2>Education<span>.</span></h2>${rowsOf(DATA.education, o => ({ t: o.degree, s: [o.school, o.period].filter(Boolean).join(' · '), n: o.notes }))}`);
-  if (DATA.certificates?.length) addStop('Certificates', () => `<span class="note">Training</span><h2>Certificates<span>.</span></h2><ul class="credits certs">${DATA.certificates.map(c => { const href = safe(c.link) || (c.image ? c.image : ''); const inner = `${c.image ? `<img class="cert-img" src="${esc(c.image)}" alt="" loading="lazy">` : ''}<span class="cert-t"><b>${esc(c.title)}</b><span>${esc([c.issuer, c.year].filter(Boolean).join(' · '))}</span></span>${href ? `<em>${c.link ? 'View certificate' : 'View image'} ${EXT_ARROW}</em>` : ''}`; return `<li>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="cert-row">${inner}</div>`}</li>`; }).join('')}</ul>`);
-  if (DATA.events?.length) addStop('Events', () => `<span class="note">Out and about</span><h2>Events<span>.</span></h2>${rowsOf(DATA.events, o => ({ t: o.title, s: [o.place, o.date].filter(Boolean).join(' · '), n: o.desc, href: safe(o.link) }))}`);
-  { const w = projs.filter(bestLink).slice(0, 4); if (w.length) addStop('Work', () => `<span class="note">Built so far</span><h2>Work<span>.</span></h2><ul class="credits">${w.map(p => `<li><a href="${esc(bestLink(p))}" target="_blank" rel="noopener noreferrer"><b>${esc(p.title)}</b><span>${esc(p.label)}</span></a></li>`).join('')}</ul>`); }
-  $('#jnav').innerHTML = $$('.stop', jstage).map((st, i) => `<li><button type="button" data-go="${i}" ${i ? '' : 'aria-current="step"'}>${esc(st.dataset.label)}</button></li>`).join('');
-  $('#jtotal').textContent = pad2($$('.stop', jstage).length);
-  const journey = $('.journey'), stops = $$('.stop'), jnavB = $$('#jnav button'), SN = stops.length;
-  const terrain = $('#terrain'), tg = terrain.getContext('2d'), roadLit = $('#roadLit'), roadBase = $('#roadBase'), roadDot = $('#roadDot');
-  let tw = 0, th = 0, jp = 0, curStop = -1, jVisible = false;
-  const roadLen = roadBase.getTotalLength();
-  const setDistance = () => { journey.style.setProperty('--distance', (SN - 1) * 70 + 'svh'); tw = terrain.clientWidth; th = terrain.clientHeight; terrain.width = tw; terrain.height = th; };
-  setDistance(); addEventListener('resize', setDistance);
-  new IntersectionObserver(([e]) => { jVisible = e.isIntersecting; if (jVisible) loopT(); }).observe(journey);
-  function drawT(t) {
-    tg.clearRect(0, 0, tw, th);
-    const horizon = th * .42, R = 26, C = 54, off = jp * 6 + t * .0003;
-    for (let r = 0; r < R; r++) {
-      const z = ((r + (off % 1)) / R), zz = z * z, y0 = horizon + (th - horizon) * 1.05 * zz;
-      tg.beginPath();
-      for (let c = 0; c <= C; c++) {
-        const u = c / C * 2 - 1, x = tw / 2 + u * tw * (.25 + 1.2 * zz);
-        const h = Math.sin(u * 5 + (r + Math.floor(off)) * .7) * Math.cos((r + Math.floor(off)) * .31 + u * 2) * 26 * zz;
-        c ? tg.lineTo(x, y0 - h) : tg.moveTo(x, y0 - h);
+  if (!reduce) {
+    new IntersectionObserver(es => {
+      const e = es[0];
+      AG.inView = e.isIntersecting && e.intersectionRatio >= .25;
+      if (AG.inView && !AG.shown) assembleA();
+      else if (!e.isIntersecting && AG.shown) {
+        AG.shown = false; AG.asm = false; AG.active.clear(); cancelAnimationFrame(AG.raf); AG.raf = 0;
+        AG.cb?.clearRect(0, 0, AG.w, AG.h); AG.cl?.clearRect(0, 0, AG.w, AG.h);
+        AG.cf?.clearRect(-APAD, -APAD, AG.w + APAD * 2, AG.h + APAD * 2);
       }
-      tg.strokeStyle = `rgba(196,255,50,${.03 + zz * .22})`; tg.lineWidth = 1; tg.stroke();
+    }, { threshold: [0, .25] }).observe(portrait);
+  } else AG.shown = true;
+  (document.fonts?.ready || Promise.resolve()).then(drawAscii);
+  let rtA = 0; addEventListener('resize', () => { clearTimeout(rtA); rtA = setTimeout(drawAscii, 160); });
+  aboutSec.addEventListener('pointermove', e => {
+    const r = portrait.getBoundingClientRect();
+    portrait.style.setProperty('--mx', e.clientX - r.left + 'px');
+    portrait.style.setProperty('--my', e.clientY - r.top + 'px');
+    AG.mx = e.clientX - r.left; AG.my = e.clientY - r.top;
+    if (AG.asm || !AG.shown) return;
+    AG.dirty = true; kickA();
+  });
+  aboutSec.addEventListener('pointerleave', () => { AG.mx = AG.my = -9999; if (!AG.asm && AG.shown) kickA(); });
+
+  /* ============ ABOUT SECTIONS (clean grid layout, no pinned graphics) ============ */
+  const aboutBlocks = $('#aboutBlocks'), blockList = [];
+  const blockHead = (note, title) => `<div class="about-block-head"><span class="note">${esc(note)}</span><h2>${esc(title)}<span>.</span></h2></div>`;
+  if (DATA.skills?.length) {
+    blockList.push(`<section class="about-block" aria-label="Skills">${blockHead('My toolkit', 'Skills')}<div class="skills-grid">${DATA.skills.map(g => `<div class="skill-card"><h3>${esc(g.category)}</h3><ul class="skill-chips">${(g.items || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div></section>`);
+  }
+  if (DATA.certificates?.length) {
+    blockList.push(`<section class="about-block" aria-label="Certificates">${blockHead('Training', 'Certificates')}<div class="certs-grid">${DATA.certificates.map(c => {
+      const href = safe(c.link) || (c.image ? c.image : '');
+      const meta = [c.issuer, c.year].filter(Boolean).join(' · ');
+      const inner = `${c.image ? `<img class="cert-img" src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy">` : ''}<div class="cert-t"><b>${esc(c.title)}</b>${meta ? `<span>${esc(meta)}</span>` : ''}</div>${href ? `<span class="cert-go">${c.link ? 'View' : 'View image'} ${EXT_ARROW}</span>` : ''}`;
+      return href ? `<a class="cert-card" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="cert-card">${inner}</div>`;
+    }).join('')}</div></section>`);
+  }
+  {
+    const w = projs.filter(bestLink).slice(0, 4);
+    if (w.length) {
+      blockList.push(`<section class="about-block" aria-label="Selected work">${blockHead('Built so far', 'Work')}<div class="work-grid">${w.map(p => {
+        const pIdx = DETAIL_LIST.indexOf(p);
+        const meta = [p.label, p.year].filter(Boolean).join(' · ');
+        return `<button type="button" class="work-card" data-work-proj="${pIdx}"><div class="work-card-top"><span class="meta">${esc(meta || 'Project')}</span>${EXT_ARROW}</div><h3>${esc(p.title)}</h3>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}${p.tech.length ? `<ul class="skill-chips">${p.tech.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</button>`;
+      }).join('')}</div></section>`);
     }
   }
-  let rafT;
-  function loopT(t = 0) { cancelAnimationFrame(rafT); drawT(t); if (jVisible && !reduce) rafT = requestAnimationFrame(loopT); }
-  loopT();
-  function setStop(i) {
-    if (i === curStop) return; curStop = i;
-    stops.forEach((s, k) => s.classList.toggle('on', k === i)); $('.journey-stage').dataset.s = i;
-    jnavB.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-    $('#jnum').textContent = String(i + 1).padStart(2, '0');
-    $('#jscrollLabel').textContent = i === SN - 1 ? 'Services' : 'Scroll';
-  }
-  function journeyUpdate() {
-    const r = journey.getBoundingClientRect(), dist = journey.offsetHeight - innerHeight;
-    jp = clamp(-r.top / dist, 0, 1);
-    roadLit.style.strokeDashoffset = 1 - jp;
-    const p = roadBase.getPointAtLength(roadLen * jp); roadDot.setAttribute('cx', p.x); roadDot.setAttribute('cy', p.y);
-    setStop(clamp(Math.round(jp * (SN - 1)), 0, SN - 1));
-    if (reduce) drawT(0);
-  }
-  jnavB.forEach(b => b.addEventListener('click', () => {
-    const dist = journey.offsetHeight - innerHeight, top = journey.getBoundingClientRect().top + scrollY;
-    scrollTo({ top: top + dist * (+b.dataset.go / (SN - 1)), behavior: reduce ? 'auto' : 'smooth' });
-  }));
+  const infoCards = (items, map) => `<div class="info-grid">${items.map(o => {
+    const r = map(o);
+    const body = `<div class="info-card-top"><b>${esc(r.t)}</b>${r.href ? EXT_ARROW : ''}</div>${r.s ? `<span class="info-sub">${esc(r.s)}</span>` : ''}${r.n ? `<p class="info-note">${esc(r.n)}</p>` : ''}`;
+    return r.href ? `<a class="info-card" href="${esc(r.href)}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<div class="info-card">${body}</div>`;
+  }).join('')}</div>`;
+  if (DATA.education?.length) blockList.push(`<section class="about-block" aria-label="Education">${blockHead('Studies', 'Education')}${infoCards(DATA.education, o => ({ t: o.degree, s: [o.school, o.period].filter(Boolean).join(' · '), n: o.notes }))}</section>`);
+  if (DATA.content?.length) blockList.push(`<section class="about-block" aria-label="Content">${blockHead('On camera', 'Content')}${infoCards(DATA.content, o => ({ t: o.platform, s: o.handle, n: o.desc, href: safe(o.link) }))}</section>`);
+  if (DATA.events?.length) blockList.push(`<section class="about-block" aria-label="Events">${blockHead('Out and about', 'Events')}${infoCards(DATA.events, o => ({ t: o.title, s: [o.place, o.date].filter(Boolean).join(' · '), n: o.desc, href: safe(o.link) }))}</section>`);
+  aboutBlocks.innerHTML = blockList.join('');
+  aboutBlocks.addEventListener('click', e => {
+    const btn = e.target.closest('[data-work-proj]');
+    if (btn) openDetail(+btn.dataset.workProj, btn);
+  });
 
   /* ============ MORE WORK ROWS ============ */
   if (!MORE.length) $('#more').hidden = true;
@@ -454,10 +490,39 @@
     if (open) { row.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
   });
 
-  /* ============ CONTACT COPY ============ */
+  /* ============ EMAIL ACTIONS & CONTACT COPY ============ */
+  const EMAIL = 'a4abhi078@gmail.com';
+  async function copyEmail() {
+    try { await navigator.clipboard.writeText(EMAIL); return true; } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = EMAIL; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch { return false; }
+  }
   $('#copy').addEventListener('click', async () => {
-    const out = $('#copied'); try { await navigator.clipboard.writeText('a4abhi078@gmail.com'); out.textContent = 'Email copied'; } catch { out.textContent = 'Copy failed. Select the address instead.'; }
-    setTimeout(() => out.textContent = '', 2000);
+    const out = $('#copied');
+    out.textContent = (await copyEmail()) ? 'Email copied' : 'Copy failed. Select the address instead.';
+    setTimeout(() => out.textContent = '', 2200);
+  });
+  const mailDlg = $('#mailDlg'), mailGmail = $('#mailGmail'), mailApp = $('#mailApp'), mailStatus = $('#mailStatus');
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="mailto:"]');
+    if (!a || a === mailApp) return;
+    e.preventDefault();
+    const raw = a.getAttribute('href') || '';
+    const q = raw.includes('?') ? new URLSearchParams(raw.split('?')[1]) : null;
+    const su = q?.get('subject') || '';
+    mailGmail.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(EMAIL)}${su ? '&su=' + encodeURIComponent(su) : ''}`;
+    mailApp.href = raw;
+    mailStatus.textContent = '';
+    if (mailDlg.showModal) mailDlg.showModal();
+    else location.href = mailGmail.href;
+  });
+  $('#mailClose').addEventListener('click', () => mailDlg.close());
+  mailDlg.addEventListener('click', e => { if (e.target === mailDlg) mailDlg.close(); });
+  $('#mailCopy').addEventListener('click', async () => {
+    mailStatus.textContent = (await copyEmail()) ? 'Copied a4abhi078@gmail.com to clipboard.' : 'Copy failed — select a4abhi078@gmail.com above.';
   });
 
   /* ============ SOUND ============ */

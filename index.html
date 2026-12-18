@@ -98,34 +98,28 @@
   </div>
 </section>
 
-<!-- ============ ABOUT / JOURNEY ============ -->
-<section class="journey" id="about" aria-label="About me">
-  <div class="journey-stage" data-s="0">
-    <canvas id="terrain" aria-hidden="true"></canvas>
-    <svg class="road" id="road" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g id="roadG"><circle class="orbit small" cx="700" cy="170" r="62"/>
-      <path id="roadBase" d="M470 620C440 520 470 470 560 430S720 360 690 300 540 250 600 205s120 5 100-35" fill="none"/>
-      <path id="roadLit" d="M470 620C440 520 470 470 560 430S720 360 690 300 540 250 600 205s120 5 100-35" fill="none" pathLength="1"/>
-      <circle id="roadDot" r="5"/></g>
-    </svg>
-
-    <div class="stop stop-0 on" data-stop="0" data-label="About me">
-      <div class="copy">
-        <span class="note">Hi there</span><h2>About me<span>.</span></h2>
+<!-- ============ ABOUT ============ -->
+<section class="about-section" id="about" aria-label="About me">
+  <div class="wrap">
+    <div class="about-intro">
+      <div class="about-copy">
+        <span class="note">Hi there</span>
+        <h2>About me<span>.</span></h2>
         <p class="lede">I'm Abhishek Mishra, a web developer, app developer and graphic designer.</p>
         <p class="muted">I take a project from the first sketch in Figma to the code that runs it: the interface, the back end and the graphics that go with them, built by one person so nothing gets lost in hand-off.</p>
-        <a class="text-link" href="mailto:a4abhi078@gmail.com">Email me <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4 3h5v5"/></svg></a>
+        <div class="about-actions">
+          <a class="pill primary" href="mailto:a4abhi078@gmail.com">Email me <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></a>
+          <a class="pill" href="https://github.com/Abhi063-gif" target="_blank" rel="noopener">GitHub <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4 3h5v5"/></svg></a>
+        </div>
       </div>
-      <div class="portrait" id="portrait" role="img" aria-label="ASCII portrait of Abhishek Mishra"><canvas id="asciiBase"></canvas><canvas id="asciiLit"></canvas></div>
+      <div class="portrait-wrap">
+        <div class="portrait" id="portrait" role="img" aria-label="ASCII portrait of Abhishek Mishra">
+          <canvas id="asciiBase"></canvas>
+          <canvas id="asciiLit"></canvas>
+        </div>
+      </div>
     </div>
-
-    <!-- extra stops (skills, certificates, work) are generated from /api/content -->
-
-    <div class="journey-ui">
-      <span class="jcount"><b id="jnum">01</b> / <span id="jtotal">03</span></span>
-      <ol class="jnav" id="jnav"></ol>
-      <a class="jscroll" href="#services"><span id="jscrollLabel">Scroll</span> <svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 1v10M1 7l4 4 4-4"/></svg></a>
-    </div>
+    <div class="about-blocks" id="aboutBlocks"></div>
   </div>
 </section>
 
@@ -245,6 +239,23 @@
   </div>
   <div class="d-body" id="dBody"></div>
 </div>
+
+<dialog class="mail-dialog" id="mailDlg" aria-labelledby="mailTitle">
+  <div class="mail-head">
+    <div>
+      <p class="meta">Email</p>
+      <h3 id="mailTitle">a4abhi078@gmail.com</h3>
+    </div>
+    <button class="circle" id="mailClose" type="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 2l10 10M12 2 2 12"/></svg></button>
+  </div>
+  <p class="muted" id="mailSub">Choose how you'd like to send an email:</p>
+  <div class="mail-actions">
+    <a class="pill primary" id="mailGmail" href="https://mail.google.com/mail/?view=cm&fs=1&to=a4abhi078@gmail.com" target="_blank" rel="noopener noreferrer">Open in Gmail</a>
+    <a class="pill" id="mailApp" href="mailto:a4abhi078@gmail.com">Mail app</a>
+    <button class="pill" id="mailCopy" type="button">Copy address</button>
+  </div>
+  <p class="mail-status" id="mailStatus" role="status"></p>
+</dialog>
 
 <script src="/vendor/gsap.min.js"></script>
 <script src="/vendor/ScrollTrigger.min.js"></script>
