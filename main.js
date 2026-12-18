@@ -436,34 +436,35 @@
   });
   aboutSec.addEventListener('pointerleave', () => { AG.mx = AG.my = -9999; if (!AG.asm && AG.shown) kickA(); });
 
-  /* ============ ABOUT SECTIONS (clean grid layout, no pinned graphics) ============ */
+  /* ============ ABOUT SECTIONS (clean grid + 3D/glow/zoom animations) ============ */
   const aboutBlocks = $('#aboutBlocks'), blockList = [];
   const blockHead = (note, title) => `<div class="about-block-head"><span class="note">${esc(note)}</span><h2>${esc(title)}<span>.</span></h2></div>`;
   if (DATA.skills?.length) {
-    blockList.push(`<section class="about-block" aria-label="Skills">${blockHead('My toolkit', 'Skills')}<div class="skills-grid">${DATA.skills.map(g => `<div class="skill-card"><h3>${esc(g.category)}</h3><ul class="skill-chips">${(g.items || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div></section>`);
+    blockList.push(`<section class="about-block" aria-label="Skills">${blockHead('My toolkit', 'Skills')}<div class="skills-grid">${DATA.skills.map((g, i) => `<div class="skill-card" style="--i:${i}"><div class="card-top"><span class="card-num">${pad2(i + 1)}</span><span class="card-dot" aria-hidden="true"></span></div><h3>${esc(g.category)}</h3><ul class="skill-chips">${(g.items || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div></section>`);
   }
   if (DATA.certificates?.length) {
-    blockList.push(`<section class="about-block" aria-label="Certificates">${blockHead('Training', 'Certificates')}<div class="certs-grid">${DATA.certificates.map(c => {
+    blockList.push(`<section class="about-block" aria-label="Certificates">${blockHead('Training', 'Certificates')}<div class="certs-grid">${DATA.certificates.map((c, i) => {
       const href = safe(c.link) || (c.image ? c.image : '');
       const meta = [c.issuer, c.year].filter(Boolean).join(' · ');
-      const inner = `${c.image ? `<img class="cert-img" src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy">` : ''}<div class="cert-t"><b>${esc(c.title)}</b>${meta ? `<span>${esc(meta)}</span>` : ''}</div>${href ? `<span class="cert-go">${c.link ? 'View' : 'View image'} ${EXT_ARROW}</span>` : ''}`;
-      return href ? `<a class="cert-card" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="cert-card">${inner}</div>`;
+      const media = c.image ? `<div class="cert-media"><img class="cert-img" src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy"></div>` : '';
+      const inner = `${media}<div class="cert-body"><div class="cert-t"><b>${esc(c.title)}</b>${meta ? `<span>${esc(meta)}</span>` : ''}</div>${href ? `<span class="cert-go">${c.link ? 'View certificate' : 'View image'} ${EXT_ARROW}</span>` : ''}</div>`;
+      return href ? `<a class="cert-card" style="--i:${i}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="cert-card" style="--i:${i}">${inner}</div>`;
     }).join('')}</div></section>`);
   }
   {
     const w = projs.filter(bestLink).slice(0, 4);
     if (w.length) {
-      blockList.push(`<section class="about-block" aria-label="Selected work">${blockHead('Built so far', 'Work')}<div class="work-grid">${w.map(p => {
+      blockList.push(`<section class="about-block" aria-label="Selected work">${blockHead('Built so far', 'Work')}<div class="work-grid">${w.map((p, i) => {
         const pIdx = DETAIL_LIST.indexOf(p);
         const meta = [p.label, p.year].filter(Boolean).join(' · ');
-        return `<button type="button" class="work-card" data-work-proj="${pIdx}" style="--tone:${p.tone}"><div class="work-card-top"><span class="meta">${esc(meta || 'Project')}</span>${EXT_ARROW}</div><h3>${esc(p.title)}</h3>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}${p.tech.length ? `<ul class="skill-chips">${p.tech.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</button>`;
+        return `<button type="button" class="work-card" data-work-proj="${pIdx}" style="--tone:${p.tone};--i:${i}"><div class="work-card-top"><span class="meta">${esc(meta || 'Project')}</span><span class="work-badge" aria-hidden="true">${EXT_ARROW}</span></div><h3>${esc(p.title)}</h3>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}${p.tech.length ? `<ul class="skill-chips">${p.tech.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</button>`;
       }).join('')}</div></section>`);
     }
   }
-  const infoCards = (items, map) => `<div class="info-grid">${items.map(o => {
+  const infoCards = (items, map) => `<div class="info-grid">${items.map((o, i) => {
     const r = map(o);
-    const body = `<div class="info-card-top"><b>${esc(r.t)}</b>${r.href ? EXT_ARROW : ''}</div>${r.s ? `<span class="info-sub">${esc(r.s)}</span>` : ''}${r.n ? `<p class="info-note">${esc(r.n)}</p>` : ''}`;
-    return r.href ? `<a class="info-card" href="${esc(r.href)}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<div class="info-card">${body}</div>`;
+    const body = `<div class="info-card-top"><b>${esc(r.t)}</b>${r.href ? `<span class="work-badge" aria-hidden="true">${EXT_ARROW}</span>` : ''}</div>${r.s ? `<span class="info-sub">${esc(r.s)}</span>` : ''}${r.n ? `<p class="info-note">${esc(r.n)}</p>` : ''}`;
+    return r.href ? `<a class="info-card" style="--i:${i}" href="${esc(r.href)}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<div class="info-card" style="--i:${i}">${body}</div>`;
   }).join('')}</div>`;
   if (DATA.education?.length) blockList.push(`<section class="about-block" aria-label="Education">${blockHead('Studies', 'Education')}${infoCards(DATA.education, o => ({ t: o.degree, s: [o.school, o.period].filter(Boolean).join(' · '), n: o.notes }))}</section>`);
   if (DATA.content?.length) blockList.push(`<section class="about-block" aria-label="Content">${blockHead('On camera', 'Content')}${infoCards(DATA.content, o => ({ t: o.platform, s: o.handle, n: o.desc, href: safe(o.link) }))}</section>`);
@@ -475,7 +476,7 @@
   });
   if (!reduce && matchMedia('(hover:hover) and (pointer:fine)').matches) {
     let activeCard = null;
-    const resetCard = c => { if (!c) return; c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); c.style.removeProperty('--mx'); c.style.removeProperty('--my'); };
+    const resetCard = c => { if (!c) return; c.classList.remove('tilting'); c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); c.style.removeProperty('--mx'); c.style.removeProperty('--my'); };
     aboutBlocks.addEventListener('pointermove', e => {
       const card = e.target.closest('.skill-card,.cert-card,.work-card,.info-card');
       if (activeCard && activeCard !== card) resetCard(activeCard);
@@ -484,10 +485,11 @@
       const r = card.getBoundingClientRect();
       const nx = (e.clientX - r.left) / r.width - .5;
       const ny = (e.clientY - r.top) / r.height - .5;
+      card.classList.add('tilting');
       card.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
       card.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
-      card.style.setProperty('--rx', (-ny * 9).toFixed(2) + 'deg');
-      card.style.setProperty('--ry', (nx * 10).toFixed(2) + 'deg');
+      card.style.setProperty('--rx', (-ny * 13).toFixed(2) + 'deg');
+      card.style.setProperty('--ry', (nx * 14).toFixed(2) + 'deg');
     });
     aboutBlocks.addEventListener('pointerleave', () => { resetCard(activeCard); activeCard = null; });
   }
@@ -634,7 +636,9 @@
     reveal('.about-copy', { trigger: '.about-intro', start: 'top 84%', vars: { y: 0, scale: 1.02, clearProps: 'transform,opacity' } });
     $$('.about-block').forEach(blk => {
       const cards = $$('.skill-card,.cert-card,.work-card,.info-card', blk);
-      if (cards.length) gsap.from(cards, { y: 34, opacity: 0, scale: 1.04, rotationX: 6, transformPerspective: 900, duration: .75, ease: 'power3.out', stagger: .08, clearProps: 'transform,opacity', scrollTrigger: { trigger: blk, start: 'top 84%', once: true } });
+      if (cards.length) gsap.from(cards, { y: 42, opacity: 0, scale: 1.07, rotationX: 12, transformPerspective: 850, duration: .85, ease: 'power3.out', stagger: .1, clearProps: 'transform,opacity', scrollTrigger: { trigger: blk, start: 'top 84%', once: true } });
+      const chips = $$('.skill-chips li', blk);
+      if (chips.length) gsap.from(chips, { scale: .82, opacity: 0, y: 10, duration: .45, ease: 'back.out(1.6)', stagger: .025, clearProps: 'transform,opacity', scrollTrigger: { trigger: blk, start: 'top 82%', once: true } });
     });
     $$('.service').forEach(el => reveal(el, { start: 'top 82%' }));
     reveal('#gallery .carousel-bar', { trigger: '#gallery', start: 'top 70%' });
